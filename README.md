@@ -43,6 +43,7 @@ python src/main.py
 | `POLL_MIN_SECONDS` | `300` | Мин. интервал опроса (5 мин) |
 | `POLL_MAX_SECONDS` | `900` | Макс. интервал опроса (15 мин) |
 | `SEED_ON_START` | `true` | При пустой БД не слать старые объявления |
+| `SEND_STARTUP_MESSAGE` | `true` | При старте отправить тестовое сообщение в Telegram |
 | `KUFAR_SEARCH_URL` | API URL | Endpoint поиска Kufar |
 | `DB_PATH` | `/data/seen_ads.db` | Путь к SQLite |
 

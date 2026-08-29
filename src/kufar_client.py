@@ -4,6 +4,10 @@ from typing import Any
 import httpx
 
 DEFAULT_SEARCH_URL = "https://api.kufar.by/search-api/v2/search/rendered-paginated"
+FILTER_URL = (
+    "https://re.kufar.by/l/minsk/snyat/kvartiru"
+    "?cur=USD&prc=r%3A0%2C550&rms=v.or%3A2%2C3"
+)
 
 SEARCH_PARAMS = {
     "cat": "1010",
@@ -27,6 +31,12 @@ DEFAULT_HEADERS = {
     "Origin": "https://re.kufar.by",
     "Referer": "https://re.kufar.by/",
 }
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    listings: list["Listing"]
+    total: int
 
 
 @dataclass(frozen=True)
@@ -94,11 +104,16 @@ class KufarClient:
         self.search_url = search_url
         self.timeout = timeout
 
-    def fetch_listings(self) -> list[Listing]:
+    def fetch(self) -> SearchResult:
         with httpx.Client(timeout=self.timeout, headers=DEFAULT_HEADERS) as client:
             response = client.get(self.search_url, params=SEARCH_PARAMS)
             response.raise_for_status()
             data = response.json()
 
         ads = data.get("ads", [])
-        return [parse_listing(ad) for ad in ads]
+        listings = [parse_listing(ad) for ad in ads]
+        total = int(data.get("total", len(listings)))
+        return SearchResult(listings=listings, total=total)
+
+    def fetch_listings(self) -> list[Listing]:
+        return self.fetch().listings

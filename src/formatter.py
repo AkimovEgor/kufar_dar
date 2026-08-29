@@ -1,6 +1,6 @@
 from html import escape
 
-from kufar_client import Listing
+from kufar_client import FILTER_URL, Listing
 
 TELEGRAM_MAX_LENGTH = 4096
 
@@ -41,6 +41,41 @@ def format_listing_block(index: int, listing: Listing) -> str:
     lines.append(
         f'   <a href="{escape(listing.ad_link, quote=True)}">{escape(listing.ad_link)}</a>'
     )
+    return "\n".join(lines)
+
+
+def format_startup_message(
+    total: int,
+    sample: Listing | None,
+    poll_min: int,
+    poll_max: int,
+    seed_on_start: bool,
+) -> str:
+    poll_min_min = poll_min // 60
+    poll_max_min = poll_max // 60
+    seed_note = (
+        "При первом запуске сохраню текущие объявления без уведомлений."
+        if seed_on_start
+        else "Новые объявления буду отправлять сразу."
+    )
+
+    lines = [
+        "<b>Kufar-нотификатор запущен</b>",
+        "",
+        "<b>Фильтр:</b>",
+        "• Минск, аренда квартир",
+        "• 2–3 комнаты",
+        "• до 550 $",
+        f'• <a href="{escape(FILTER_URL, quote=True)}">открыть на Kufar</a>',
+        "",
+        f"Kufar API: OK, сейчас <b>{total}</b> объявлений по фильтру",
+        f"Опрос: каждые {poll_min_min}–{poll_max_min} мин",
+        seed_note,
+    ]
+
+    if sample:
+        lines.extend(["", "<b>Последнее объявление по фильтру:</b>", format_listing_block(1, sample)])
+
     return "\n".join(lines)
 
 

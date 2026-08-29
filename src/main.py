@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from formatter import format_batch_message
+from formatter import format_batch_message, format_startup_message
 from kufar_client import KufarClient, Listing
 from storage import Storage
 from telegram_client import TelegramClient
@@ -50,6 +50,7 @@ def load_config() -> dict:
         "poll_min": env_int("POLL_MIN_SECONDS", 300),
         "poll_max": env_int("POLL_MAX_SECONDS", 900),
         "seed_on_start": env_bool("SEED_ON_START", True),
+        "send_startup_message": env_bool("SEND_STARTUP_MESSAGE", True),
         "search_url": os.getenv(
             "KUFAR_SEARCH_URL",
             "https://api.kufar.by/search-api/v2/search/rendered-paginated",
@@ -95,6 +96,26 @@ def process_cycle(
     storage.add_ads([(listing.ad_id, listing.list_time) for listing in listings])
 
 
+def send_startup_message(
+    kufar: KufarClient,
+    telegram: TelegramClient,
+    poll_min: int,
+    poll_max: int,
+    seed_on_start: bool,
+) -> None:
+    result = kufar.fetch()
+    sample = result.listings[0] if result.listings else None
+    message = format_startup_message(
+        total=result.total,
+        sample=sample,
+        poll_min=poll_min,
+        poll_max=poll_max,
+        seed_on_start=seed_on_start,
+    )
+    telegram.send_message(message)
+    logger.info("Startup test message sent (%s listings on filter)", result.total)
+
+
 def sleep_with_jitter(poll_min: int, poll_max: int) -> None:
     delay = random.randint(poll_min, poll_max)
     logger.info("Sleeping for %s seconds", delay)
@@ -112,6 +133,15 @@ def run() -> None:
 
     Path(config["db_path"]).parent.mkdir(parents=True, exist_ok=True)
     logger.info("Notifier started (poll %s-%ss)", config["poll_min"], config["poll_max"])
+
+    if config["send_startup_message"]:
+        send_startup_message(
+            kufar=kufar,
+            telegram=telegram,
+            poll_min=config["poll_min"],
+            poll_max=config["poll_max"],
+            seed_on_start=config["seed_on_start"],
+        )
 
     backoff = config["poll_max"]
 
